@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141926"/>
+      <stop offset="100%" stop-color="#090b10"/>
+    </linearGradient>
+    <linearGradient id="cable1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="cable2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="44" y="44" width="424" height="424" rx="80" fill="none" stroke="#232c42" stroke-width="6"/>
+  <!-- Sine drone wave -->
+  <path d="M96 256 C146 150, 206 150, 256 256 C306 362, 366 362, 416 256" fill="none" stroke="url(#cable1)" stroke-width="24" stroke-linecap="round"/>
+  <!-- Patch cable arc -->
+  <path d="M136 356 C186 436, 326 436, 376 156" fill="none" stroke="url(#cable2)" stroke-width="14" stroke-linecap="round" opacity="0.88"/>
+  <!-- Jacks -->
+  <circle cx="136" cy="356" r="22" fill="#0d111a" stroke="#c084fc" stroke-width="10"/>
+  <circle cx="376" cy="156" r="22" fill="#0d111a" stroke="#f472b6" stroke-width="10"/>
+  <circle cx="96" cy="256" r="16" fill="#38bdf8"/>
+  <circle cx="416" cy="256" r="16" fill="#34d399"/>
+</svg>
