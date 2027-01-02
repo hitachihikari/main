@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hhc-cache-20270102-2';
+const CACHE_NAME = 'hhc-cache-20270102-3';
 const urlsToCache = [
   './',
   './index.html',
