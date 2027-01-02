@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hhc-cache-20270102-1';
+const CACHE_NAME = 'hhc-cache-20270102-2';
 const urlsToCache = [
   './',
   './index.html',
@@ -38,7 +38,11 @@ self.addEventListener('fetch', (event) => {
 
   const isAppNavigation = event.request.mode === 'navigate';
   const isSermonList = requestUrl.origin === self.location.origin
-    && (requestUrl.pathname.endsWith('/list.json') || (requestUrl.pathname.includes('/pdf/') && requestUrl.pathname.endsWith('.pdf')));
+    && (
+      requestUrl.pathname.endsWith('/list.json')
+      || requestUrl.pathname.includes('/img/')
+      || (requestUrl.pathname.includes('/pdf/') && requestUrl.pathname.endsWith('.pdf'))
+    );
 
   if (isAppNavigation || isSermonList) {
     event.respondWith(
