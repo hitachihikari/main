@@ -380,6 +380,13 @@
 			height: auto;
 			display: block;
 		}
+		.sermon-video {
+			width: 100%;
+			height: auto;
+			display: block;
+			max-height: 75vh;
+			background-color: #000;
+		}
 	</style>
 </head>
 
@@ -464,6 +471,18 @@
 					<div class="col-2"><button class="btn btn-hhc" onclick="move(3000)">50分</button></div>
 					<div class="col-2"><button class="btn btn-hhc" onclick="move(3600)">60分</button></div>
 				</div>
+
+				<section id="videoContainer" class="mb-4 mt-3" style="display: none;">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<h3 class="h4 mb-0">🎬 説教動画 <span id="videoDateBadge" class="fs-6 text-muted fw-normal"></span></h3>
+						<a id="videoDownloadLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3" style="display: none;">
+							🎬 動画を別タブで開く
+						</a>
+					</div>
+					<div id="videoPlayerWrapper" class="border rounded overflow-hidden bg-dark" style="max-width: 1000px; margin: auto;">
+						<video id="sermonVideo" class="sermon-video" controls playsinline preload="metadata"></video>
+					</div>
+				</section>
 
 				<section id="pptContainer" class="mb-4">
 					<div class="d-flex justify-content-between align-items-center mb-3">
@@ -722,6 +741,7 @@
 				if (!select.value) return;
 
 				const selaudio = select.value.substring(0, 8);  // ←重要
+				loadSermonVideo(selaudio);
 				if (isInitial === true) {
 					loadLatestPdfSlides(selaudio);
 				} else {
@@ -751,6 +771,8 @@
 				const playIcon = document.getElementById("playToggle");
 
 				audio.addEventListener("play", () => {
+					const video = document.getElementById("sermonVideo");
+					if (video && !video.paused) video.pause();
 					playIcon.innerText = '⏸';
 					isPlaying = true;
 				});
@@ -783,6 +805,117 @@
 						audio.pause();
 					}
 				};
+			}
+
+			let videoRequestId = 0;
+			let currentVideoDate = null;
+			let isVideoPlaying = false;
+			let videoReadyToSave = false;
+			let videoEventsInitialized = false;
+
+			function initSermonVideoEvents() {
+				if (videoEventsInitialized) return;
+				const video = document.getElementById("sermonVideo");
+				if (!video) return;
+				videoEventsInitialized = true;
+
+				video.addEventListener("loadedmetadata", () => {
+					if (!currentVideoDate) return;
+					const savedTime = localStorage.getItem("video_position_" + currentVideoDate);
+					if (savedTime && !isNaN(savedTime)) {
+						video.currentTime = Math.min(parseFloat(savedTime), video.duration || 0);
+					}
+					videoReadyToSave = true;
+				});
+
+				video.addEventListener("play", () => {
+					const audio = document.getElementById("audio");
+					if (audio && !audio.paused) audio.pause();
+					isVideoPlaying = true;
+					if (currentVideoDate) {
+						sendLog("video_play", { filename: currentVideoDate });
+					}
+				});
+
+				video.addEventListener("timeupdate", () => {
+					if (videoReadyToSave && currentVideoDate) {
+						localStorage.setItem("video_position_" + currentVideoDate, video.currentTime);
+					}
+				});
+
+				video.addEventListener("pause", () => {
+					if (isVideoPlaying && currentVideoDate) {
+						sendLog("video_stop", {
+							filename: currentVideoDate,
+							currentTime: video.currentTime
+						});
+						isVideoPlaying = false;
+					}
+					if (videoReadyToSave && currentVideoDate) {
+						localStorage.setItem("video_position_" + currentVideoDate, video.currentTime);
+					}
+				});
+
+				video.addEventListener("ended", () => {
+					if (currentVideoDate) {
+						localStorage.removeItem("video_position_" + currentVideoDate);
+					}
+					isVideoPlaying = false;
+				});
+			}
+
+			async function loadSermonVideo(selaudio) {
+				initSermonVideoEvents();
+				const reqId = ++videoRequestId;
+				const videoContainer = document.getElementById("videoContainer");
+				const video = document.getElementById("sermonVideo");
+				const videoDownloadLink = document.getElementById("videoDownloadLink");
+				const videoDateBadge = document.getElementById("videoDateBadge");
+				if (!videoContainer || !video) return;
+
+				videoReadyToSave = false;
+				isVideoPlaying = false;
+				currentVideoDate = null;
+				video.pause();
+				video.removeAttribute("src");
+				video.load();
+				videoContainer.style.display = "none";
+				if (videoDownloadLink) videoDownloadLink.style.display = "none";
+				if (videoDateBadge) videoDateBadge.textContent = "";
+
+				if (!selaudio || !/^\d{8}$/.test(selaudio)) return;
+
+				const mp4Url = "./mp4/" + selaudio + ".mp4";
+				try {
+					let res = await fetch(mp4Url, {
+						method: "HEAD",
+						cache: "no-cache"
+					});
+					if (res.status === 405) {
+						res = await fetch(mp4Url, {
+							headers: { Range: "bytes=0-0" },
+							cache: "no-cache"
+						});
+					}
+					if (reqId !== videoRequestId) return;
+					const contentType = res.headers.get("content-type") || "";
+					if (!res.ok || contentType.includes("text/html")) {
+						return;
+					}
+
+					currentVideoDate = selaudio;
+					video.src = mp4Url;
+					video.load();
+					if (videoDateBadge) videoDateBadge.textContent = `（${selaudio}）`;
+					if (videoDownloadLink) {
+						videoDownloadLink.href = mp4Url;
+						videoDownloadLink.style.display = "inline-block";
+					}
+					videoContainer.style.display = "block";
+				} catch (err) {
+					if (reqId !== videoRequestId) return;
+					videoContainer.style.display = "none";
+				}
 			}
 
 			let pptSwiperInstance = null;

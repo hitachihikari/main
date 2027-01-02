@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hhc-cache-20261115-2';
+const CACHE_NAME = 'hhc-cache-20270102-1';
 const urlsToCache = [
   './',
   './index.html',
@@ -29,6 +29,13 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const requestUrl = new URL(event.request.url);
+  if (
+    event.request.headers.has('range')
+    || (requestUrl.origin === self.location.origin && (requestUrl.pathname.includes('/mp4/') || requestUrl.pathname.endsWith('.mp4')))
+  ) {
+    return;
+  }
+
   const isAppNavigation = event.request.mode === 'navigate';
   const isSermonList = requestUrl.origin === self.location.origin
     && (requestUrl.pathname.endsWith('/list.json') || (requestUrl.pathname.includes('/pdf/') && requestUrl.pathname.endsWith('.pdf')));
